@@ -355,7 +355,8 @@ export async function pushEstimate(record, opts = {}) {
     const margin = (totals.margin_pct || 30) / 100;
     for (const l of (estimate.lines || [])) {
       if (l.included || (l.cost || 0) <= 0) continue;
-      const sellAmount = l.cost / (1 - margin);
+      // A line's own margin_pct wins over the estimate-wide margin.
+      const sellAmount = l.cost / (1 - (l.margin_pct != null ? l.margin_pct / 100 : margin));
       const itemId = itemMap[l.key] || fallbackItemId;
       lines.push({
         DetailType: 'SalesItemLineDetail',
