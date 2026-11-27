@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { fmt, saveEstimate, generateQuickbooksDescription, appendToVoiceCorpus, qbStatus, qbPushEstimate } from '../lib/api.js';
+import { lineSell, blendedMarginPct } from '../lib/pricing.js';
 import ProjectPlan from './ProjectPlan.jsx';
 import MaterialCrossSection from './MaterialCrossSection.jsx';
 import ClientPresentationMode from './ClientPresentationMode.jsx';
@@ -164,7 +165,7 @@ export default function EstimateOutput({ estimate, intake, company, onBack }) {
                   <td className="py-2">{l.label}</td>
                   <td className="py-2 text-right">{l.qty.toLocaleString()} {l.unit}</td>
                   <td className="py-2 text-right">{l.included ? '—' : fmt(l.unit_cost)}</td>
-                  <td className="py-2 text-right">{l.included ? 'Included' : fmt(l.cost * (1 / (1 - estimate.totals.margin_pct/100)))}</td>
+                  <td className="py-2 text-right">{l.included ? 'Included' : fmt(lineSell(l, estimate.totals))}</td>
                 </tr>
               ))}
             </tbody>
@@ -200,7 +201,7 @@ export default function EstimateOutput({ estimate, intake, company, onBack }) {
               <span>Cost:</span><span>{fmt(estimate.totals.cost)}</span>
             </div>
             <div className="flex justify-between text-sm font-semibold text-hunter">
-              <span>Profit ({estimate.totals.margin_pct}%):</span><span>{fmt(estimate.totals.profit)}</span>
+              <span>Profit ({blendedMarginPct(estimate.totals)}%):</span><span>{fmt(estimate.totals.profit)}</span>
             </div>
           </div>
         </div>

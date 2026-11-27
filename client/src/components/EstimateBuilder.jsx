@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { calcEstimate, fmt } from '../lib/api.js';
+import { blendedMarginPct } from '../lib/pricing.js';
 import CimarronPicker from './CimarronPicker.jsx';
 import PlantPicker from './PlantPicker.jsx';
 import RockPicker from './RockPicker.jsx';
@@ -239,7 +240,7 @@ export default function EstimateBuilder({ intake, products, components, initialO
               ))}
             </div>
             <Row label="Total cost" value={fmt(result.totals.cost)} />
-            <Row label={`Margin (${result.totals.margin_pct}%)`} value={fmt(result.totals.profit)} />
+            <Row label={`Margin (${blendedMarginPct(result.totals)}%)`} value={fmt(result.totals.profit)} />
             {result.totals.card_fee > 0 && <Row label="Card fee" value={fmt(result.totals.card_fee)} />}
             <div className="border-t border-sage/30 mt-3 pt-3">
               <Row label="Sell price" value={fmt(result.totals.final_price)} big />
