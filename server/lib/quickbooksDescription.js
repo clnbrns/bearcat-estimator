@@ -72,8 +72,31 @@ OUTPUT:
 - Plain text only. No quotation marks around the description, no preamble, no commentary, no JSON.
 - Just the description, ready to paste into QuickBooks.`;
 
-export async function generateQuickbooksDescription(estimate, intake) {
-  const corpus = await loadExamples();
+// The proposal's "Scope of work" is read by the customer, not the bookkeeper, so
+// it gets its own plain-language prompt and none of the QuickBooks examples
+// (they pull the wording back toward trade shorthand).
+const PROPOSAL_SYSTEM_PROMPT = `You write the "Scope of work" paragraph of a proposal from Bearcat Turf, an artificial turf installer near Fort Worth, Texas. The reader is the customer, usually a homeowner who has never had turf installed.
+
+HOW TO WRITE IT:
+- Plain, everyday words. Short sentences. Write as "we" and "your" ("We will remove the existing grass in your backyard...").
+- Describe the work in the order it happens: what we remove or prepare, what we build underneath, what we install on top, how we finish.
+- No trade shorthand. Never write "Provide and install", "cut-in edges", "laser grading", "flex base" or "LF". Say "square feet", not "SF". If a technical item matters, say what it does in a few words ("a weed barrier underneath so nothing grows through").
+- Name the turf product once, and give the size of the area in square feet.
+- If the customer is supplying something, or something already on site is being reused, say so plainly.
+- Use only what is in the project data. Do not invent steps, materials, timelines or promises.
+
+LEAVE OUT:
+- Prices, costs and dollar amounts.
+- Warranty details and "all labor, materials and cleanup included" (the proposal lists those separately).
+- Sales language, exclamation marks, greetings and sign-offs.
+- The customer's name and address.
+
+FORMAT:
+- One paragraph, 3 to 5 sentences. No bullet lists, headings, markdown or quotation marks.
+- Return only the paragraph.`;
+
+// Builds the prompt for either audience. Pure, so it can be tested without a model call.
+export function buildPrompt(estimate, intake, corpus, style = 'quickbooks') {
   // Top 8 as few-shot: anything taught, then the head of the base corpus
   const examples = corpus.slice(0, 8).map((e, i) => `EXAMPLE ${i + 1}:\n${e}`).join('\n\n');
 
@@ -118,12 +141,29 @@ Now write a QuickBooks description for this NEW project. Match the voice + forma
 PROJECT DATA:
 ${JSON.stringify(project, null, 2)}`;
 
+  if (style === 'proposal') {
+    return {
+      system: PROPOSAL_SYSTEM_PROMPT,
+      user: `Write the "Scope of work" paragraph for this project, for the customer to read. Return ONLY the paragraph.
+
+PROJECT DATA:
+${JSON.stringify(project, null, 2)}`,
+      exampleCount: 0,
+    };
+  }
+  return { system: SYSTEM_PROMPT, user: userMsg, exampleCount: Math.min(8, corpus.length) };
+}
+
+// style: 'quickbooks' (default, voice-matched line-item text) or 'proposal'
+// (plain language for the customer-facing proposal).
+export async function generateQuickbooksDescription(estimate, intake, { style = 'quickbooks' } = {}) {
+  const { system, user, exampleCount } = buildPrompt(estimate, intake, await loadExamples(), style);
   const { text, model } = await geminiGenerate({
-    system: SYSTEM_PROMPT,
-    parts: [{ text: userMsg }],
+    system,
+    parts: [{ text: user }],
     maxOutputTokens: 1000,
     thinkingBudget: 0, // thinking tokens count toward the cap and were truncating descriptions mid-sentence
   });
 
-  return { description: text.trim(), _model: model, _example_count: Math.min(8, corpus.length) };
+  return { description: text.trim(), _model: model, _example_count: exampleCount, _style: style };
 }

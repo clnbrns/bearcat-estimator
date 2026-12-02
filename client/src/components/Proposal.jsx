@@ -4,10 +4,11 @@ import { includedBullets } from '../lib/included.js';
 
 // Client-ready proposal: the document that gets printed or saved as a PDF and
 // sent to the customer. Never shows cost, margin or profit. The scope text is
-// drafted by the same voice-trained writer used for QuickBooks descriptions and
-// stays editable; nothing here is sent anywhere — the owner prints or saves it.
-export default function Proposal({ estimate, intake, company, initialScope = '', onBack }) {
-  const [scope, setScope] = useState(initialScope);
+// drafted in plain language for the customer (not the QuickBooks line-item
+// voice) and stays editable; nothing here is sent anywhere — the owner prints
+// or saves it.
+export default function Proposal({ estimate, intake, company, onBack }) {
+  const [scope, setScope] = useState('');
   const [terms, setTerms] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -24,7 +25,7 @@ export default function Proposal({ estimate, intake, company, initialScope = '',
     setBusy(true);
     setError(null);
     try {
-      const r = await generateQuickbooksDescription(estimate, intake);
+      const r = await generateQuickbooksDescription(estimate, intake, 'proposal');
       setScope(r.description);
     } catch (e) {
       setError(e.message);

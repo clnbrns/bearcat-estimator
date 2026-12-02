@@ -96,11 +96,12 @@ export async function appendToVoiceCorpus(description, estimate_id) {
   return r.json();
 }
 
-export async function generateQuickbooksDescription(estimate, intake) {
+// style: 'quickbooks' (default) or 'proposal' (plain wording for the customer)
+export async function generateQuickbooksDescription(estimate, intake, style) {
   const r = await fetch(`${base}/api/quickbooks-description`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ estimate, intake }),
+    body: JSON.stringify({ estimate, intake, style }),
   });
   if (!r.ok) throw new Error((await r.json()).error || 'Description generation failed');
   return r.json();

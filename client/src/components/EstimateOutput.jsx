@@ -67,7 +67,7 @@ export default function EstimateOutput({ estimate, intake, company, onBack }) {
   }
 
   if (view === 'proposal') {
-    return <Proposal estimate={estimate} intake={intake} company={company} initialScope={qbDesc} onBack={() => setView('estimate')} />;
+    return <Proposal estimate={estimate} intake={intake} company={company} onBack={() => setView('estimate')} />;
   }
 
   const save = async () => {

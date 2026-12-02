@@ -193,9 +193,11 @@ app.post('/api/parse-measurement', upload.array('files', 5), async (req, res, ne
 
 app.post('/api/quickbooks-description', async (req, res, next) => {
   try {
-    const { estimate, intake } = req.body || {};
+    const { estimate, intake, style } = req.body || {};
     if (!estimate || !intake) return res.status(400).json({ error: 'estimate and intake required' });
-    const result = await generateQuickbooksDescription(estimate, intake);
+    const result = await generateQuickbooksDescription(estimate, intake, {
+      style: style === 'proposal' ? 'proposal' : 'quickbooks',
+    });
     res.json(result);
   } catch (e) { next(e); }
 });
