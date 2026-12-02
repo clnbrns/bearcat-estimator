@@ -1,41 +1,56 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { geminiGenerate } from './gemini.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CORPUS_PATH = path.resolve(__dirname, '../../data/voice_corpus.json');
+const STATIC_DATA_DIR = path.resolve(__dirname, '../../data');
 
-let cachedCorpus = null;
-async function loadCorpus() {
-  if (cachedCorpus) return cachedCorpus;
-  const raw = await readFile(CORPUS_PATH, 'utf8');
-  cachedCorpus = JSON.parse(raw);
-  return cachedCorpus;
+// Two files, same split as data.js:
+//  - the base corpus ships with the code, so repo updates reach production
+//  - "Teach This" examples go under DATA_DIR (the persistent disk on Render),
+//    so a deploy doesn't erase them
+const BASE_PATH = path.join(STATIC_DATA_DIR, 'voice_corpus.json');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : STATIC_DATA_DIR;
+const TAUGHT_PATH = path.join(DATA_DIR, 'voice_corpus_taught.json');
+
+async function loadTaught() {
+  try {
+    return JSON.parse(await readFile(TAUGHT_PATH, 'utf8'));
+  } catch (e) {
+    if (e.code === 'ENOENT') return { examples: [] };
+    throw e; // never treat an unreadable file as empty — the next append would overwrite it
+  }
 }
 
-// Append a description to the voice corpus so future generations get smarter
-// over time. Dedupes against existing examples (case-insensitive prefix match).
+// Taught examples first (newest first), then the base corpus.
+export async function loadExamples() {
+  const base = JSON.parse(await readFile(BASE_PATH, 'utf8')).examples || [];
+  const taught = (await loadTaught()).examples || [];
+  return [...taught, ...base.filter((e) => !taught.includes(e))];
+}
+
+// Save a description so future generations learn from it.
+// Dedupes against existing examples (case-insensitive prefix match).
 export async function appendToCorpus(description, meta = {}) {
   if (!description || description.trim().length < 50) {
     throw new Error('Description too short to add to corpus (minimum 50 chars).');
   }
-  const corpus = await loadCorpus();
+  const examples = await loadExamples();
   const trimmed = description.trim();
   // Dedupe: skip if first 80 chars (case-insensitive) already exist
   const head = trimmed.slice(0, 80).toLowerCase();
-  const exists = (corpus.examples || []).some((e) => e.toLowerCase().includes(head));
-  if (exists) {
-    return { added: false, reason: 'Already in corpus (duplicate detected).', total: corpus.examples.length };
+  if (examples.some((e) => e.toLowerCase().includes(head))) {
+    return { added: false, reason: 'Already in corpus (duplicate detected).', total: examples.length };
   }
+  const taught = await loadTaught();
   // Newest first so few-shot picks the most recent (likely most representative)
-  corpus.examples = [trimmed, ...(corpus.examples || [])];
-  corpus._count = corpus.examples.length;
-  corpus._last_appended_at = new Date().toISOString();
-  if (meta.estimate_id) corpus._last_appended_from = meta.estimate_id;
-  await writeFile(CORPUS_PATH, JSON.stringify(corpus, null, 2));
-  cachedCorpus = corpus;
-  return { added: true, total: corpus.examples.length };
+  taught.examples = [trimmed, ...(taught.examples || [])];
+  taught._last_appended_at = new Date().toISOString();
+  if (meta.estimate_id) taught._last_appended_from = meta.estimate_id;
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(TAUGHT_PATH, JSON.stringify(taught, null, 2));
+  return { added: true, total: examples.length + 1 };
 }
 
 const SYSTEM_PROMPT = `You write QuickBooks line-item descriptions for Bearcat Turf, a DFW artificial turf installer. The user pastes your output directly into QuickBooks.
@@ -58,9 +73,9 @@ OUTPUT:
 - Just the description, ready to paste into QuickBooks.`;
 
 export async function generateQuickbooksDescription(estimate, intake) {
-  const corpus = await loadCorpus();
-  // Use top 8 examples (most varied) as few-shot
-  const examples = (corpus.examples || []).slice(0, 8).map((e, i) => `EXAMPLE ${i + 1}:\n${e}`).join('\n\n');
+  const corpus = await loadExamples();
+  // Top 8 as few-shot: anything taught, then the head of the base corpus
+  const examples = corpus.slice(0, 8).map((e, i) => `EXAMPLE ${i + 1}:\n${e}`).join('\n\n');
 
   // Strip pricing from line items — descriptions describe SCOPE, not money
   const safeLines = (estimate.lines || [])
@@ -110,5 +125,5 @@ ${JSON.stringify(project, null, 2)}`;
     thinkingBudget: 0, // thinking tokens count toward the cap and were truncating descriptions mid-sentence
   });
 
-  return { description: text.trim(), _model: model, _example_count: Math.min(8, corpus.examples.length) };
+  return { description: text.trim(), _model: model, _example_count: Math.min(8, corpus.length) };
 }

@@ -6,6 +6,8 @@ node_modules/
 # Customer + partner data — contains PII, never commit
 data/estimates/*.json
 data/partner-jobs/*.json
+# "Teach This" examples written at runtime (may name customers)
+data/voice_corpus_taught.json
 # Bulk pricing-review drop folder — contains PII, never commit
 data/pricing-review/*
 !data/pricing-review/.gitkeep
