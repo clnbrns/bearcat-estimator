@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { fmt } from '../lib/api.js';
+import { includedBullets as bulletsFor } from '../lib/included.js';
 
 // Hand-the-tablet-to-the-customer presentation mode.
 // Big numbers. No cost breakdown. No margin. No profit.
@@ -23,12 +24,8 @@ export default function ClientPresentationMode({ estimate, intake, company, onBa
   const product = estimate.input?.product_name || '';
   const today = new Date().toLocaleDateString();
 
-  // What's included — derive from line items, hide all dollars
-  const includedBullets = (estimate.lines || [])
-    .filter(l => !l.included && l.cost > 0)
-    .filter(l => !l.key.includes('cleanup') && !l.key.includes('other_costs') && !l.key.includes('labor_min_day_adjustment'))
-    .map(l => l.label.replace(/\([^)]*\)/g, '').trim())
-    .filter(Boolean);
+  // What's included — derived from line items, all dollars hidden
+  const includedBullets = bulletsFor(estimate);
 
   return (
     <div role="region" aria-label="Customer presentation view" className="fixed inset-0 bg-offwhite z-50 overflow-y-auto">

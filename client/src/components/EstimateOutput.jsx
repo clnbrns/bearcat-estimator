@@ -4,11 +4,12 @@ import { lineSell, blendedMarginPct } from '../lib/pricing.js';
 import ProjectPlan from './ProjectPlan.jsx';
 import MaterialCrossSection from './MaterialCrossSection.jsx';
 import ClientPresentationMode from './ClientPresentationMode.jsx';
+import Proposal from './Proposal.jsx';
 
 export default function EstimateOutput({ estimate, intake, company, onBack }) {
   const [showDetail, setShowDetail] = useState(true);
   const [saved, setSaved] = useState(false);
-  const [view, setView] = useState('estimate'); // 'estimate' | 'plan' | 'present'
+  const [view, setView] = useState('estimate'); // 'estimate' | 'plan' | 'present' | 'proposal'
   const [qbDesc, setQbDesc] = useState('');
   const [qbBusy, setQbBusy] = useState(false);
   const [qbError, setQbError] = useState(null);
@@ -65,6 +66,10 @@ export default function EstimateOutput({ estimate, intake, company, onBack }) {
     return <ClientPresentationMode estimate={estimate} intake={intake} company={company} onBack={() => setView('estimate')} />;
   }
 
+  if (view === 'proposal') {
+    return <Proposal estimate={estimate} intake={intake} company={company} initialScope={qbDesc} onBack={() => setView('estimate')} />;
+  }
+
   const save = async () => {
     const r = await saveEstimate({ intake, estimate });
     setSaved(true);
@@ -110,6 +115,10 @@ export default function EstimateOutput({ estimate, intake, company, onBack }) {
           <button onClick={() => setView('present')} className="bg-brand-orange text-white px-4 py-2 rounded-md font-semibold shadow-sm transition hover:brightness-110"
             title="Hand the screen to the customer — big numbers, no internal cost detail">
             🎯 Present to Client
+          </button>
+          <button onClick={() => setView('proposal')} className="bg-brand-green text-white px-4 py-2 rounded-md font-semibold shadow-sm transition hover:brightness-110"
+            title="Client-ready proposal to print or save as a PDF — no cost or profit shown">
+            Proposal
           </button>
           <button onClick={() => window.print()} className="bg-brand-action text-white px-4 py-2 rounded-md font-semibold shadow-sm ring-1 ring-brand-action/30 transition hover:brightness-110">
             Print / Save PDF
