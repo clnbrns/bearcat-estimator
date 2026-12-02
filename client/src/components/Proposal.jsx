@@ -70,8 +70,8 @@ export default function Proposal({ estimate, intake, company, onBack }) {
 
       {/* The document */}
       <article aria-label="Customer proposal"
-        className="bg-white border border-sageMuted rounded-lg p-10 shadow-sm max-w-3xl mx-auto print:border-0 print:shadow-none print:p-0 print:max-w-none">
-        <header className="flex justify-between items-end border-b-4 border-hunter pb-4 mb-8">
+        className="bg-white border border-sageMuted rounded-lg p-10 shadow-sm max-w-3xl mx-auto print:border-0 print:shadow-none print:p-0 print:max-w-none print:text-[14px]">
+        <header className="flex justify-between items-end border-b-4 border-hunter pb-4 mb-8 print:mb-5">
           <div>
             <div className="text-3xl font-bold text-hunter">{name}</div>
             <div className="text-sm text-hunter/70">Artificial Turf Installation · DFW</div>
@@ -82,7 +82,7 @@ export default function Proposal({ estimate, intake, company, onBack }) {
           </div>
         </header>
 
-        <section className="grid grid-cols-2 gap-6 mb-8">
+        <section className="grid grid-cols-2 gap-6 mb-8 print:mb-5">
           <div>
             <div className="text-xs uppercase tracking-wider text-hunter/60 mb-1">Prepared for</div>
             <div className="text-xl font-semibold text-hunter">{intake.customer_name || 'Customer'}</div>
@@ -98,14 +98,14 @@ export default function Proposal({ estimate, intake, company, onBack }) {
         </section>
 
         {scope.trim() && (
-          <section className="mb-8">
+          <section className="mb-8 print:mb-5">
             <h2 className="text-xs uppercase tracking-wider text-hunter/60 mb-2">Scope of work</h2>
             <p className="whitespace-pre-wrap leading-relaxed text-hunter">{scope.trim()}</p>
           </section>
         )}
 
         {bullets.length > 0 && (
-          <section className="mb-8 break-inside-avoid">
+          <section className="mb-8 print:mb-5 break-inside-avoid">
             <h2 className="text-xs uppercase tracking-wider text-hunter/60 mb-2">What's included</h2>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-hunter">
               {bullets.map((b, i) => (
@@ -117,7 +117,7 @@ export default function Proposal({ estimate, intake, company, onBack }) {
           </section>
         )}
 
-        <section className="mb-8 break-inside-avoid rounded-lg border-2 border-hunter p-6 flex items-end justify-between gap-6">
+        <section className="mb-8 print:mb-5 break-inside-avoid rounded-lg border-2 border-hunter p-6 flex items-end justify-between gap-6">
           <div>
             <h2 className="text-xs uppercase tracking-wider text-hunter/60 mb-1">Your investment</h2>
             <div className="text-hunter/80 text-sm">
@@ -132,20 +132,21 @@ export default function Proposal({ estimate, intake, company, onBack }) {
         </section>
 
         {company?.warranty && (
-          <section className="mb-8 break-inside-avoid">
+          <section className="mb-8 print:mb-5 break-inside-avoid">
             <h2 className="text-xs uppercase tracking-wider text-hunter/60 mb-2">Warranty</h2>
             <p className="text-hunter">{company.warranty}</p>
           </section>
         )}
 
         {terms.trim() && (
-          <section className="mb-8 break-inside-avoid">
+          <section className="mb-8 print:mb-5 break-inside-avoid">
             <h2 className="text-xs uppercase tracking-wider text-hunter/60 mb-2">Terms and next steps</h2>
             <p className="whitespace-pre-wrap leading-relaxed text-hunter">{terms.trim()}</p>
           </section>
         )}
 
-        <footer className="border-t border-hunter/20 pt-4 text-center text-sm text-hunter/80">
+        {/* break-before-avoid: never let the contact line land alone on a new page */}
+        <footer className="break-inside-avoid break-before-avoid border-t border-hunter/20 pt-4 text-center text-sm text-hunter/80">
           <div className="font-semibold text-hunter">Ready to get started? Call or text {company?.phone}</div>
           <div>{name}{company?.website ? ` · ${company.website}` : ''}</div>
         </footer>
