@@ -153,6 +153,13 @@
     "label": "Hitting Mat (clay)",
     "cost_each": 319.0
   },
+  "carpet_strip": {
+    "label": "Carpet strip (Roppe 196 vinyl carpet reducer 3/8\", black)",
+    "cost_each": 25.04,
+    "vendor": "Professional Flooring Supply (Fort Worth)",
+    "item_number": "ROP196VXP100",
+    "_note": "Pre-tax unit cost. PFS cash invoice 60136702, order 1000267772, dated 12/02/2026: 4 EA x $25.04 = $100.16 + $8.26 tax = $108.42. Job ref 4301 Kelly Rd. Piece length not shown on invoice. Reference only: not yet used by the calculator."
+  },
   "cage_pole": {
     "label": "Batting cage pole",
     "cost_each": 140.0
